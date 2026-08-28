@@ -6965,21 +6965,6 @@ noscript {
   }
 }
 
-.notification-bar__loading-indicator {
-  --spinner-size: 22px;
-
-  position: relative;
-  height: var(--spinner-size);
-  width: var(--spinner-size);
-  margin-inline-start: 2px;
-
-  svg {
-    color: var(--color-text-on-media);
-    height: var(--spinner-size);
-    width: var(--spinner-size);
-  }
-}
-
 .inline-follow-suggestions {
   margin-top: -1px;
   background: var(--color-bg-primary);
