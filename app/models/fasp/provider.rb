@@ -43,10 +43,6 @@ class Fasp::Provider < ApplicationRecord
 
   accepts_nested_attributes_for :fasp_capabilities
 
-  def enabled_capabilities
-    fasp_capabilities.select(&:enabled).map(&:id)
-  end
-
   def capability_enabled?(capability_name)
     return false unless confirmed?
 
