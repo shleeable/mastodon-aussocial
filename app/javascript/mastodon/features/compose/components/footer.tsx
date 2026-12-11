@@ -50,7 +50,7 @@ export const ComposeFooter: React.FC<{ onEmojiPick: OnEmojiPick }> = ({
   }, [dispatch]);
 
   let publishText = (
-    <FormattedMessage id='compose.publish' defaultMessage='Publish' />
+    <FormattedMessage id='compose.publish' defaultMessage='Toot' />
   );
   if (isEditing) {
     publishText = <FormattedMessage id='compose.save' defaultMessage='Save' />;
