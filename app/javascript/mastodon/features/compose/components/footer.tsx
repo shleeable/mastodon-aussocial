@@ -62,7 +62,7 @@ export const ComposeFooter: React.FC<{ onEmojiPick: OnEmojiPick }> = ({
 
   return (
     <footer className={classes.footer}>
-      <ComposeUploadButton disabled={hasQuote} />
+      <ComposeUploadButton />
 
       <EmojiPickerButton onPick={onEmojiPick} />
 
