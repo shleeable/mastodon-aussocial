@@ -27,6 +27,7 @@ concurrency:
 
 env:
   IMAGE_NAME: ghcr.io/shleeable/mastodon-aussocial
+  VERSION_LABEL: Shleefork
 
 jobs:
   build-image:
@@ -77,7 +78,12 @@ jobs:
             echo "sha=$sha"
             echo "name=$name"
             echo "short_sha=$short_sha"
-            echo "metadata=$name-$short_sha"
+            echo "sha_tag=$name-$short_sha"
+            if [ "$latest" = true ]; then
+              echo "metadata=$VERSION_LABEL-$short_sha"
+            else
+              echo "metadata=$name-$short_sha"
+            fi
             echo "latest=$latest"
           } >> "$GITHUB_OUTPUT"
           echo "Building $sha as $IMAGE_NAME:$name and $IMAGE_NAME:$name-$short_sha$( [ "$latest" = true ] && echo " and $IMAGE_NAME:latest")" >> "$GITHUB_STEP_SUMMARY"
@@ -104,7 +110,7 @@ jobs:
             latest=false
           tags: |
             type=raw,value=${{ steps.target.outputs.name }}
-            type=raw,value=${{ steps.target.outputs.metadata }}
+            type=raw,value=${{ steps.target.outputs.sha_tag }}
             type=raw,value=latest,enable=${{ steps.target.outputs.latest == 'true' }}
           labels: |
             org.opencontainers.image.revision=${{ steps.target.outputs.sha }}
