@@ -4,13 +4,25 @@ on:
   pull_request:
     branches:
       - stable-5-fork
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number to build (leave empty to build the branch below)
+        required: false
+        type: string
+      ref:
+        description: Branch to build when no PR number is given
+        required: false
+        default: stable-5-fork
+        type: string
 
 permissions:
   contents: read
   packages: write
+  pull-requests: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ (github.event.pull_request.number || inputs.pr_number) && format('pr-{0}', github.event.pull_request.number || inputs.pr_number) || format('ref-{0}', inputs.ref) }}
   cancel-in-progress: true
 
 env:
@@ -19,18 +31,53 @@ env:
 jobs:
   build-image:
     # Pull requests from other forks get a read-only token and cannot push
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     # renovate: datasource=github-runners depName=ubuntu
     runs-on: ubuntu-26.04
     steps:
+      - name: Resolve commit and tag name
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_PR: ${{ inputs.pr_number }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$EVENT_PR" ]; then
+            name="pr-$EVENT_PR"
+            sha="$EVENT_SHA"
+          elif [ -n "$INPUT_PR" ]; then
+            if ! [[ "$INPUT_PR" =~ ^[0-9]+$ ]]; then
+              echo "::error::PR number must be digits only, got '$INPUT_PR'"
+              exit 1
+            fi
+            read -r sha head_repo < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$INPUT_PR" --jq '"\(.head.sha) \(.head.repo.full_name)"')
+            if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+              echo "::error::PR #$INPUT_PR comes from $head_repo, only branches in $GITHUB_REPOSITORY can be built"
+              exit 1
+            fi
+            name="pr-$INPUT_PR"
+          else
+            ref="${INPUT_REF:-stable-5-fork}"
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha)
+            name=$(printf '%s' "$ref" | tr -c 'A-Za-z0-9_.-' '-' | sed -E 's/^[.-]+//' | cut -c1-100)
+          fi
+
+          short_sha="${sha:0:7}"
+          {
+            echo "sha=$sha"
+            echo "name=$name"
+            echo "short_sha=$short_sha"
+            echo "metadata=$name-$short_sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $sha as $IMAGE_NAME:$name and $IMAGE_NAME:$name-$short_sha" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - name: Compute version metadata
-        id: vars
-        run: |
-          echo "metadata=pr-${{ github.event.pull_request.number }}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          ref: ${{ steps.target.outputs.sha }}
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
@@ -44,15 +91,15 @@ jobs:
       - name: Docker meta
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        env:
-          DOCKER_METADATA_PR_HEAD_SHA: true
         with:
           images: ${{ env.IMAGE_NAME }}
           flavor: |
             latest=false
           tags: |
-            type=ref,event=pr
-            type=sha,prefix=pr-${{ github.event.pull_request.number }}-
+            type=raw,value=${{ steps.target.outputs.name }}
+            type=raw,value=${{ steps.target.outputs.metadata }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.target.outputs.sha }}
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -61,8 +108,8 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           build-args: |
-            MASTODON_VERSION_METADATA=${{ steps.vars.outputs.metadata }}
-            SOURCE_COMMIT=${{ github.event.pull_request.head.sha }}
+            MASTODON_VERSION_METADATA=${{ steps.target.outputs.metadata }}
+            SOURCE_COMMIT=${{ steps.target.outputs.sha }}
           provenance: false
           push: true
           tags: ${{ steps.meta.outputs.tags }}
