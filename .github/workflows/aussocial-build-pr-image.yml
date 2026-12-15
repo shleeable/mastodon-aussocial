@@ -43,8 +43,11 @@ jobs:
           EVENT_SHA: ${{ github.event.pull_request.head.sha }}
           INPUT_PR: ${{ inputs.pr_number }}
           INPUT_REF: ${{ inputs.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+
+          latest=false
 
           if [ -n "$EVENT_PR" ]; then
             name="pr-$EVENT_PR"
@@ -64,6 +67,9 @@ jobs:
             ref="${INPUT_REF:-stable-5-fork}"
             sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha)
             name=$(printf '%s' "$ref" | tr -c 'A-Za-z0-9_.-' '-' | sed -E 's/^[.-]+//' | cut -c1-100)
+            if [ "$ref" = "$DEFAULT_BRANCH" ]; then
+              latest=true
+            fi
           fi
 
           short_sha="${sha:0:7}"
@@ -72,8 +78,9 @@ jobs:
             echo "name=$name"
             echo "short_sha=$short_sha"
             echo "metadata=$name-$short_sha"
+            echo "latest=$latest"
           } >> "$GITHUB_OUTPUT"
-          echo "Building $sha as $IMAGE_NAME:$name and $IMAGE_NAME:$name-$short_sha" >> "$GITHUB_STEP_SUMMARY"
+          echo "Building $sha as $IMAGE_NAME:$name and $IMAGE_NAME:$name-$short_sha$( [ "$latest" = true ] && echo " and $IMAGE_NAME:latest")" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -98,6 +105,7 @@ jobs:
           tags: |
             type=raw,value=${{ steps.target.outputs.name }}
             type=raw,value=${{ steps.target.outputs.metadata }}
+            type=raw,value=latest,enable=${{ steps.target.outputs.latest == 'true' }}
           labels: |
             org.opencontainers.image.revision=${{ steps.target.outputs.sha }}
 
