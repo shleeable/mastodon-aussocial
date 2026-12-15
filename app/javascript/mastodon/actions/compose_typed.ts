@@ -224,8 +224,6 @@ export const quoteComposeByStatus = createAppThunk(
       dispatch(showAlert({ message: messages.quoteErrorEdit }));
     } else if (composeState.get('privacy') === 'direct') {
       dispatch(showAlert({ message: messages.quoteErrorPrivateMention }));
-    } else if (composeState.get('poll')) {
-      dispatch(showAlert({ message: messages.quoteErrorPoll }));
     } else if (
       composeState.get('is_uploading') ||
       (mediaAttachments &&
