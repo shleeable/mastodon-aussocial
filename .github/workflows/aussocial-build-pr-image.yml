@@ -27,7 +27,7 @@ concurrency:
 
 env:
   IMAGE_NAME: ghcr.io/shleeable/mastodon-aussocial
-  VERSION_LABEL: Shleefork
+  VERSION_LABEL: "Shlee's Jailbreak"
 
 jobs:
   build-image:
