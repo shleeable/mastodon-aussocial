@@ -1,7 +1,7 @@
 services:
   sidekiq1:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bundle exec sidekiq -q default,1 -q pull,2 -q push,3 -q ingress,4  -c 25
@@ -24,8 +24,8 @@ services:
       replicas: 3
 
   sidekiq2:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bundle exec sidekiq -q default,2 -q pull,3 -q push,4 -q ingress,1  -c 25
@@ -48,8 +48,8 @@ services:
       replicas: 3
 
   sidekiq3:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bundle exec sidekiq -q default,3 -q pull,4 -q push,1 -q ingress,2  -c 25
@@ -72,8 +72,8 @@ services:
       replicas: 3
 
   sidekiq4:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bundle exec sidekiq -q default,4 -q pull,1 -q push,2 -q ingress,3  -c 25
@@ -96,8 +96,8 @@ services:
       replicas: 3
 
   sidekiq-main:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bundle exec sidekiq -q scheduler,1 -q fasp,2 -q mailers,5 -c 5

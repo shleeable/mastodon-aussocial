@@ -1,7 +1,7 @@
 services:
   web:
-    build: .
-    image: tootsuite/mastodon
+    #build: .
+    image: ghcr.io/shleeable/mastodon-aussocial:stable-5-fork
     restart: always
     env_file: .env.production
     command: bash -c "rm -f /mastodon/tmp/pids/server.pid; bundle exec rails s -p 3000"
