@@ -35,10 +35,7 @@ export const ComposeFooter: React.FC<{ onEmojiPick: OnEmojiPick }> = ({
 }) => {
   const type = useAppSelector(selectComposeType);
   const { current, max } = useAppSelector(selectComposeCharsCount);
-  const { hasPoll, quotedStatusId } = useAppSelector(
-    selectComposeHasAttachments,
-  );
-  const hasQuote = !!quotedStatusId;
+  const { hasPoll } = useAppSelector(selectComposeHasAttachments);
   const isSubmitting = useAppSelector(
     (state) => !!state.compose.get('is_submitting'),
   );
@@ -69,7 +66,7 @@ export const ComposeFooter: React.FC<{ onEmojiPick: OnEmojiPick }> = ({
       <IconButton
         size='sm'
         icon={ChartBarHorizontalIcon}
-        disabled={hasQuote || hasPoll}
+        disabled={hasPoll}
         onClick={handlePoll}
       >
         <FormattedMessage
